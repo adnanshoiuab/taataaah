@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{base_url}}/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "email": "test@example.com",
+      "password": "password123"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      // Auto-capture the token and save it to the environment
+      let data = pm.response.json();
+      let token = data.token || (data.data && data.data.token) || (data.access_token);
+      if (token) {
+          pm.environment.set('token', token);
+          console.log('Token saved to environment:', token);
+      } else {
+          console.log('Could not find token in response. Check the response body shape and update this script.');
+      }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/stories"
+method: GET
+order: 10000

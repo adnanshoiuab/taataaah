@@ -1,0 +1,11 @@
+$kind: http-request
+name: GET All Avatars
+url: http://127.0.0.1:8000/api/avatars
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: 4|JAVwXRUh4zEEtSU6Iqn6FCBv1KIpDm3kJYZX98IO164d266b
+order: 1784371225145

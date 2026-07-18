@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/missions/{{mission_id}}/complete"
+method: POST
+order: 3000

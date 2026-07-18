@@ -1,0 +1,24 @@
+name: Taataaah API - Local Copy
+values:
+  - key: base_url
+    value: 'http://localhost:8000/api'
+  - key: token
+    value: ''
+  - key: child_id
+    value: '3'
+  - key: mission_id
+    value: '1'
+  - key: module_id
+    value: '1'
+  - key: exercise_id
+    value: '1'
+  - key: session_id
+    value: ''
+  - key: exercise_option_id
+    value: '1'
+  - key: story_id
+    value: '1'
+  - key: story_question_id
+    value: '1'
+  - key: story_answer_id
+    value: '1'

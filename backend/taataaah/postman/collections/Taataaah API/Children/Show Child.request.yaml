@@ -1,0 +1,5 @@
+$kind: http-request
+name: Show Child
+url: "{{base_url}}/children/{{child_id}}"
+method: GET
+order: 3000

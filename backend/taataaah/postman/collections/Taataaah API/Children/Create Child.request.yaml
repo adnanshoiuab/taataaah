@@ -1,0 +1,17 @@
+$kind: http-request
+name: Create Child
+url: "{{base_url}}/children"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Sample Child",
+      "date_of_birth": "2020-03-15",
+      "gender": "female",
+      "avatar_id": 1,
+      "level": 1
+    }
+order: 2000

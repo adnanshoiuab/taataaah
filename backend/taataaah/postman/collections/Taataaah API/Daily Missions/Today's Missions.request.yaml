@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/children/{{child_id}}/missions/today"
+method: GET
+order: 2000

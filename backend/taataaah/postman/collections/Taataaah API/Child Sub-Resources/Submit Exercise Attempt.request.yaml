@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/children/{{child_id}}/exercise-attempts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "child_session_id": {{session_id}},
+      "exercise_id": {{exercise_id}},
+      "exercise_option_id": {{exercise_option_id}},
+      "time_taken_seconds": 12
+    }
+order: 4000

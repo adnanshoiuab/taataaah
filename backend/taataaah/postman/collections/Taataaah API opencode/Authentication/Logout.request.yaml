@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://127.0.0.1:8000/api/logout
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: 4|JAVwXRUh4zEEtSU6Iqn6FCBv1KIpDm3kJYZX98IO164d266b
+order: 4301824983731364

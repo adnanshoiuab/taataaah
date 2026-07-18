@@ -1,0 +1,13 @@
+$kind: http-request
+name: Update Child
+url: "{{base_url}}/children/{{child_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Updated Name"
+    }
+order: 4000

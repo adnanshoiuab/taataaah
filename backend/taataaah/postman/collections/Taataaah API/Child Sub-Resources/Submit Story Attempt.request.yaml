@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{base_url}}/children/{{child_id}}/story-attempts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "child_session_id": {{session_id}},
+      "story_id": {{story_id}},
+      "story_question_id": {{story_question_id}},
+      "story_answer_id": {{story_answer_id}},
+      "time_taken_seconds": 15
+    }
+order: 6000

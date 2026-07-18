@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}/children/{{child_id}}/sessions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "started_at": "2026-07-18T09:00:00Z"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      // Auto-capture the new session's id for use in Submit Exercise Attempt
+      let data = pm.response.json();
+      let id = data.id || (data.data && data.data.id) || (data.session && data.session.id);
+      if (id) {
+          pm.environment.set('session_id', id);
+          console.log('session_id saved:', id);
+      } else {
+          console.log('Could not find session id in response - check the shape and update this script, or set {{session_id}} manually.');
+      }
+    language: text/javascript
+order: 3000

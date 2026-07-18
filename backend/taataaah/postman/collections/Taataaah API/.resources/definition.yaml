@@ -1,0 +1,8 @@
+$kind: collection
+description: Collection generated from routes/api.php. Auth uses Laravel Sanctum personal access tokens.
+auth:
+  - id: 9228f28d-00a2-4bd2-a821-c1a45f3b31ba
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{token}}"
