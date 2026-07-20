@@ -40,19 +40,22 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $credentials = $request->validated();
+    $credentials = $request->validated();
 
-        if (!Auth::attempt($credentials)) {
-            return response()->json(['message' => 'Invalid credentials'], 401);
-        }
+    $user = User::where('email', $credentials['email'])->first();
 
-        $user = User::where('email', $credentials['email'])->first();
-        $token = $user->createToken('auth-token')->plainTextToken;
-
+    if (! $user || ! Hash::check($credentials['password'], $user->password)) {
         return response()->json([
-            'user' => new UserResource($user),
-            'token' => $token,
-        ]);
+            'message' => 'Invalid credentials',
+        ], 401);
+    }
+
+    $token = $user->createToken('auth-token')->plainTextToken;
+
+    return response()->json([
+        'user' => new UserResource($user),
+        'token' => $token,
+    ]);
     }
 
     /**

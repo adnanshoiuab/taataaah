@@ -1,0 +1,722 @@
+{
+  "info": {
+    "name": "Taataaah API Workflow Tests",
+    "description": "End-to-end workflow tests for the Taataaah API. Run with: newman run taataaah-workflow.postman_collection.json -e local.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has pong field', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('pong');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/ping", "host": ["{{base_url}}"], "path": ["ping"] }
+      }
+    },
+    {
+      "name": "2. Register User",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var uniqueEmail = 'workflow-' + Date.now() + '-' + Math.floor(Math.random() * 100000) + '@test.com';",
+              "pm.environment.set('register_email', uniqueEmail);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response has user and token', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('user');",
+              "  pm.expect(json).to.have.property('token');",
+              "  pm.expect(json.user).to.have.property('id');",
+              "  pm.expect(json.user).to.have.property('email');",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('token', json.token);",
+              "pm.environment.set('user_id', json.user.id);",
+              "pm.environment.set('user_email', json.user.email);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/register", "host": ["{{base_url}}"], "path": ["register"] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Workflow Test User\",\n  \"email\": \"{{register_email}}\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "3. Get Me",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has user object', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('user');",
+              "  pm.expect(json.user).to.have.property('id');",
+              "  pm.expect(json.user).to.have.property('email');",
+              "  pm.expect(json.user).to.have.property('children');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "4. Create Child",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response has child data with id', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(json).to.have.property('name');",
+              "  pm.expect(json).to.have.property('level');",
+              "  pm.expect(json).to.have.property('skill_stats');",
+              "  pm.expect(json.skill_stats).to.be.an('array');",
+              "  pm.expect(json.skill_stats.length).to.be.above(0);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('child_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/children", "host": ["{{base_url}}"], "path": ["children"] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test Child\",\n  \"date_of_birth\": \"2020-05-15\",\n  \"gender\": \"male\",\n  \"avatar_id\": 1\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Get Child",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has child details', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.equal(Number(pm.environment.get('child_id')));",
+              "  pm.expect(json).to.have.property('name');",
+              "  pm.expect(json).to.have.property('level');",
+              "  pm.expect(json).to.have.property('total_points');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "6. Get Skill Stats",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with skill stats', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.be.an('array');",
+              "  pm.expect(json.length).to.be.above(0);",
+              "  pm.expect(json[0]).to.have.property('skill_type');",
+              "  pm.expect(json[0]).to.have.property('score');",
+              "  pm.expect(json[0]).to.have.property('attempts_count');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}/skill-stats", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}", "skill-stats"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "7. Create Session",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response has session id', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(json).to.have.property('started_at');",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('session_id', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}/sessions", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}", "sessions"] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "8. Browse Exercises",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has exercises and first exercise has id', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0].id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('title');",
+              "  pm.expect(items[0]).to.have.property('difficulty');",
+              "});",
+              "var json = pm.response.json();",
+              "var items = json.data || json;",
+              "pm.environment.set('exercise_id', items[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/exercises", "host": ["{{base_url}}"], "path": ["exercises"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "9. Get Exercise Detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has exercise with options array', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.equal(Number(pm.environment.get('exercise_id')));",
+              "  pm.expect(json).to.have.property('title');",
+              "  pm.expect(json).to.have.property('options');",
+              "  pm.expect(json.options).to.be.an('array');",
+              "  pm.expect(json.options.length).to.be.above(0);",
+              "  pm.expect(json.options[0]).to.have.property('id');",
+              "  pm.expect(json.options[0]).to.have.property('text');",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('exercise_option_id', json.options[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/exercises/{{exercise_id}}", "host": ["{{base_url}}"], "path": ["exercises", "{{exercise_id}}"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "10. Submit Exercise Attempt",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response has attempt data', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(json).to.have.property('is_correct');",
+              "  pm.expect(json).to.have.property('attempt_number');",
+              "  pm.expect(json.attempt_number).to.equal(1);",
+              "  pm.expect(json).to.have.property('exercise');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}/exercise-attempts", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}", "exercise-attempts"] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"child_session_id\": {{session_id}},\n  \"exercise_id\": {{exercise_id}},\n  \"exercise_option_id\": {{exercise_option_id}},\n  \"time_taken_seconds\": 15\n}"
+        }
+      }
+    },
+    {
+      "name": "11. Browse Avatars",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with avatar data', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0]).to.have.property('name');",
+              "  pm.expect(items[0]).to.have.property('image_url');",
+              "});",
+              "var json = pm.response.json();",
+              "var items = json.data || json;",
+              "pm.environment.set('avatar_id', items[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/avatars", "host": ["{{base_url}}"], "path": ["avatars"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "12. Browse Learning Modules",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has modules with id', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0].id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('name');",
+              "});",
+              "var json = pm.response.json();",
+              "var items = json.data || json;",
+              "pm.environment.set('module_id', items[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/learning-modules", "host": ["{{base_url}}"], "path": ["learning-modules"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "13. Get Learning Module Detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has module with exercise_categories', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.equal(Number(pm.environment.get('module_id')));",
+              "  pm.expect(json).to.have.property('name');",
+              "  pm.expect(json).to.have.property('exercise_categories');",
+              "  pm.expect(json.exercise_categories).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/learning-modules/{{module_id}}", "host": ["{{base_url}}"], "path": ["learning-modules", "{{module_id}}"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "14. Browse Exercise Categories",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with categories', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0]).to.have.property('name');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/exercise-categories", "host": ["{{base_url}}"], "path": ["exercise-categories"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "15. Browse Letters",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with letters', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0]).to.have.property('name');",
+              "  pm.expect(items[0]).to.have.property('character');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/letters", "host": ["{{base_url}}"], "path": ["letters"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "16. Browse Letter Groups",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with groups and letters', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0]).to.have.property('name');",
+              "  pm.expect(items[0]).to.have.property('letters');",
+              "  pm.expect(items[0].letters).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/letter-groups", "host": ["{{base_url}}"], "path": ["letter-groups"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "17. Browse Vocabulary Words",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response is an array with words', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0]).to.have.property('word');",
+              "  pm.expect(items[0]).to.have.property('translation');",
+              "  pm.expect(items[0]).to.have.property('difficulty');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/vocabulary-words", "host": ["{{base_url}}"], "path": ["vocabulary-words"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "18. Browse Stories",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has stories with id', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('id');",
+              "  pm.expect(items[0].id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(items[0]).to.have.property('title');",
+              "  pm.expect(items[0]).to.have.property('content');",
+              "});",
+              "var json = pm.response.json();",
+              "var items = json.data || json;",
+              "pm.environment.set('story_id', items[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/stories", "host": ["{{base_url}}"], "path": ["stories"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "19. Get Story Detail",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has story with questions and answers', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json.id).to.equal(Number(pm.environment.get('story_id')));",
+              "  pm.expect(json).to.have.property('title');",
+              "  pm.expect(json).to.have.property('content');",
+              "  pm.expect(json).to.have.property('questions');",
+              "  pm.expect(json.questions).to.be.an('array');",
+              "  pm.expect(json.questions.length).to.be.above(0);",
+              "  pm.expect(json.questions[0]).to.have.property('id');",
+              "  pm.expect(json.questions[0]).to.have.property('question');",
+              "  pm.expect(json.questions[0]).to.have.property('answers');",
+              "  pm.expect(json.questions[0].answers).to.be.an('array');",
+              "  pm.expect(json.questions[0].answers.length).to.be.above(0);",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('story_question_id', json.questions[0].id);",
+              "pm.environment.set('story_answer_id', json.questions[0].answers[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/stories/{{story_id}}", "host": ["{{base_url}}"], "path": ["stories", "{{story_id}}"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "20. Get Today's Missions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has missions and completed_mission_ids', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('missions');",
+              "  pm.expect(json).to.have.property('completed_mission_ids');",
+              "  pm.expect(json.missions).to.be.an('array');",
+              "  pm.expect(json.completed_mission_ids).to.be.an('array');",
+              "  pm.expect(json.missions.length).to.be.above(0);",
+              "  pm.expect(json.missions[0]).to.have.property('id');",
+              "  pm.expect(json.missions[0].id).to.be.a('number').and.to.be.above(0);",
+              "  pm.expect(json.missions[0]).to.have.property('title');",
+              "  pm.expect(json.missions[0]).to.have.property('reward_points');",
+              "});",
+              "var json = pm.response.json();",
+              "pm.environment.set('mission_id', json.missions[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}/missions/today", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}", "missions", "today"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "21. Complete Mission",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has completed mission data', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('is_completed');",
+              "  pm.expect(json.is_completed).to.be.true;",
+              "  pm.expect(json).to.have.property('completed_at');",
+              "  pm.expect(json.completed_at).to.not.be.null;",
+              "  pm.expect(json).to.have.property('daily_mission_id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/missions/{{mission_id}}/complete", "host": ["{{base_url}}"], "path": ["missions", "{{mission_id}}", "complete"] },
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "22. List Child Missions (Verify Completed)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has missions with completed one', function () {",
+              "  var json = pm.response.json();",
+              "  var items = json.data || json;",
+              "  pm.expect(items).to.be.an('array');",
+              "  pm.expect(items.length).to.be.above(0);",
+              "  var completed = items.filter(function(m) { return m.is_completed === true; });",
+              "  pm.expect(completed.length).to.be.above(0);",
+              "  pm.expect(completed[0]).to.have.property('status');",
+              "  pm.expect(completed[0].status).to.equal('completed');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/children/{{child_id}}/missions", "host": ["{{base_url}}"], "path": ["children", "{{child_id}}", "missions"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "23. Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response has logout message', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json).to.have.property('message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": { "raw": "{{base_url}}/logout", "host": ["{{base_url}}"], "path": ["logout"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    },
+    {
+      "name": "24. Verify Logout (Expected 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401 (token revoked)', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/me", "host": ["{{base_url}}"], "path": ["me"] },
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+      }
+    }
+  ]
+}

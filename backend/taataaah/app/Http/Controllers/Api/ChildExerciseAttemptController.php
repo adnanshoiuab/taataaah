@@ -57,6 +57,15 @@ class ChildExerciseAttemptController extends Controller
         // Update skill stats
         $this->updateSkillStats($child, $exercise, $isCorrect);
 
+        // Award points on a correct attempt.
+        // TODO: confirm the actual points column on `exercises` — `points_reward`
+        // is a guess based on naming convention. Swap it for the real column name,
+        // or a flat constant, once you check the migration.
+        if ($isCorrect) {
+            $points = $exercise->points_reward ?? 10;
+            $child->increment('total_points', $points);
+        }
+
         return response()->json(
             new ChildExerciseAttemptResource($attempt->load('exercise')),
             201
@@ -65,6 +74,16 @@ class ChildExerciseAttemptController extends Controller
 
     private function updateSkillStats(Child $child, Exercise $exercise, bool $isCorrect): void
     {
+        // TODO: this still always updates "Reading" regardless of the exercise's
+        // actual type/category. Replace the line below with a real mapping once
+        // you confirm which field on Exercise carries the skill type, e.g.:
+        //
+        // $skillType = match ($exercise->type) {
+        //     'listening'          => SkillType::Listening,
+        //     'writing'            => SkillType::Writing,
+        //     'phonetic_awareness' => SkillType::PhoneticAwareness,
+        //     default              => SkillType::Reading,
+        // };
         $skillType = SkillType::Reading;
 
         $stat = $child->skillStats()

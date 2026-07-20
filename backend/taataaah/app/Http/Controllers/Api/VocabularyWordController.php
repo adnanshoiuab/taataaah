@@ -27,8 +27,6 @@ class VocabularyWordController extends Controller
 
         $words = $query->orderBy('word')->paginate(50);
 
-        return response()->json(
-            VocabularyWordResource::collection($words)
-        );
+        return VocabularyWordResource::collection($words)->response();
     }
 }

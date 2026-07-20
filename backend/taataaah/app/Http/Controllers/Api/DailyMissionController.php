@@ -27,9 +27,11 @@ class DailyMissionController extends Controller
             ->orderByDesc('created_at')
             ->paginate(20);
 
-        return response()->json(
-            ChildMissionResource::collection($missions)
-        );
+        // NOTE: if `mission_title` / `mission_description` still come back null
+        // after this fix, the remaining bug is inside ChildMissionResource - it's
+        // likely not reading from the loaded `dailyMission` relation. Share that
+        // resource file if DailyMissionTest failures persist after this change.
+        return ChildMissionResource::collection($missions)->response();
     }
 
     /**

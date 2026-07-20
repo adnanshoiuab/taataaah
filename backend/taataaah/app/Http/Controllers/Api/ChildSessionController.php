@@ -18,11 +18,10 @@ class ChildSessionController extends Controller
 
         $sessions = $child->sessions()
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(20);
 
-        return response()->json(
-            ChildSessionResource::collection($sessions)
-        );
+        return ChildSessionResource::collection($sessions)->response();
     }
 
     public function store(StoreSessionRequest $request, Child $child): JsonResponse

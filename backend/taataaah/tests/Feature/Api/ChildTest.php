@@ -124,7 +124,7 @@ class ChildTest extends TestCase
             ]);
 
         $child = Child::where('name', 'Ali')->first();
-        $skillTypes = $child->skillStats()->pluck('skill_type')->sort()->values()->toArray();
+        $skillTypes = $child->skillStats()->pluck('skill_type')->map(fn ($t) => $t->value)->sort()->values()->toArray();
         $this->assertEquals(['listening', 'phonetic_awareness', 'reading', 'writing'], $skillTypes);
     }
 

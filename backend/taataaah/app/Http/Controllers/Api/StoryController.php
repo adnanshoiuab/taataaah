@@ -29,9 +29,7 @@ class StoryController extends Controller
 
         $stories = $query->orderByDesc('created_at')->paginate(20);
 
-        return response()->json(
-            StoryResource::collection($stories)
-        );
+        return StoryResource::collection($stories)->response();
     }
 
     /**

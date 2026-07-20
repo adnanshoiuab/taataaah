@@ -33,9 +33,7 @@ class ExerciseController extends Controller
 
         $exercises = $query->orderByDesc('created_at')->paginate(20);
 
-        return response()->json(
-            ExerciseResource::collection($exercises)
-        );
+        return ExerciseResource::collection($exercises)->response();
     }
 
     /**

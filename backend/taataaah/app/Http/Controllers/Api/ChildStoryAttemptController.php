@@ -27,9 +27,7 @@ class ChildStoryAttemptController extends Controller
             ->orderByDesc('created_at')
             ->paginate(20);
 
-        return response()->json(
-            ChildStoryAttemptResource::collection($attempts)
-        );
+        return ChildStoryAttemptResource::collection($attempts)->response();
     }
 
     /**
@@ -52,12 +50,14 @@ class ChildStoryAttemptController extends Controller
         $question = StoryQuestion::findOrFail($request->story_question_id);
         $answer = StoryAnswer::findOrFail($request->story_answer_id);
 
-        if ($answer->story_question_id !== $question->id) {
-            return response()->json(['message' => 'Answer does not belong to this question'], 422);
-        }
-
+        // Validate question-belongs-to-story BEFORE answer-belongs-to-question,
+        // so the more fundamental mismatch is reported first.
         if ($question->story_id !== $request->story_id) {
             return response()->json(['message' => 'Question does not belong to this story'], 422);
+        }
+
+        if ($answer->story_question_id !== $question->id) {
+            return response()->json(['message' => 'Answer does not belong to this question'], 422);
         }
 
         // Get the next attempt number for this story by this child

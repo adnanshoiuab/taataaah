@@ -1,4 +1,11 @@
 $kind: http-request
-url: "{{base_url}}/me"
+name: Me
+url: http://localhost:8000/api/me
 method: GET
+headers:
+  Accept: application/json
+auth:
+  type: bearer
+  credentials:
+    token: 26|9woF9iKt6BMd8z6Ji0FyLxDNM2UFH4DgbrdQIsqs93aea8cf
 order: 4000

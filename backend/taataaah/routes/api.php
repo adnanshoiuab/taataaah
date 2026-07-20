@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 
 // Health check
 Route::get('/ping', fn () => response()->json([
+    'pong' => true,
     'message' => 'taataaah API is running',
     'status' => 'ok',
     'timestamp' => now()->toISOString(),
